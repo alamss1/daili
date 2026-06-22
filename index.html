@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Workspace</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --surface: #1e293b;
+            --surface-hover: #334155;
+            --border: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --danger: #f87171;
+            --success: #34d399;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --radius: 10px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        .dashboard-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            height: 88vh;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Sidebar Navigasi & Toggle Logic */
+        .sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            z-index: 50;
+            width: 240px;
+            background: #0f172a;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 30px 20px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+        
+        .sidebar.hidden { transform: translateX(-100%); } 
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-left: 15px;
+        }
+
+        .sys-title {
+            font-family: var(--font-mono);
+            color: var(--text-main);
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .close-sidebar {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .close-sidebar:hover { color: var(--danger); }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: var(--font-sans);
+            cursor: pointer;
+            border-radius: var(--radius);
+            margin-bottom: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover { background: var(--surface-hover); color: var(--text-main); }
+        .tab-btn.active { background: rgba(56, 189, 248, 0.1); color: var(--accent); font-weight: 600; }
+
+        /* Area Konten Utama */
+        .content-area { flex: 1; padding: 40px 50px; overflow-y: auto; background: var(--surface); position: relative; }
+        .content-area::-webkit-scrollbar { width: 6px; }
+        .content-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Header dengan Menu Toggle & Select Bulan */
+        .header-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        
+        .menu-toggle {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            cursor: pointer;
+            transition: color 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .menu-toggle:hover { color: var(--text-main); }
+        
+        h2 { font-size: 22px; font-weight: 600; color: var(--text-main); margin: 0; letter-spacing: -0.5px; display: flex; align-items: center;}
+        
+        /* Styling Dropdown Bulan */
+        .month-select {
+            background: transparent;
+            color: var(--text-main);
+            font-size: 20px;
+            font-weight: 600;
+            border: none;
+            border-bottom: 2px dashed var(--border);
+            outline: none;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            padding: 0 5px 2px;
+            margin-left: 8px;
+            appearance: none; /* Sembunyikan panah default di beberapa browser */
+        }
+        .month-select:hover { border-bottom-color: var(--accent); }
+        .month-select option {
+            background: var(--surface);
+            color: var(--text-main);
+            font-size: 16px;
+        }
+
+        /* Stats & trackers */
+        .mini-shift-tracker { display: flex; gap: 15px; font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); }
+        .week-stat { background: var(--bg-main); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; }
+        .week-stat span { color: var(--text-main); font-weight: 600; }
+
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 25px; }
+        .stat-box { background: var(--bg-main); border: 1px solid var(--border); padding: 20px; border-radius: var(--radius); }
+        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-family: var(--font-mono); font-size: 22px; font-weight: 600; }
+
+        /* Form & Input */
+        .form-row { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: nowrap; }
+        input { background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); padding: 12px 16px; font-family: var(--font-sans); font-size: 14px; border-radius: var(--radius); outline: none; flex: 1; transition: border-color 0.2s; width: 100%; }
+        input:focus { border-color: var(--accent); }
+        
+        .btn { background: var(--surface-hover); color: var(--text-main); border: 1px solid var(--border); padding: 12px 20px; font-family: var(--font-sans); font-size: 14px; font-weight: 500; border-radius: var(--radius); cursor: pointer; transition: all 0.2s; }
+        .btn:hover { background: var(--border); }
+        .btn-in { background: rgba(52, 211, 153, 0.1); color: var(--success); border-color: rgba(52, 211, 153, 0.3); }
+        .btn-in:hover { background: rgba(52, 211, 153, 0.2); }
+        .btn-out { background: rgba(248, 113, 113, 0.1); color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+        .btn-out:hover { background: rgba(248, 113, 113, 0.2); }
+        .btn-small { padding: 6px 12px; font-size: 12px; border-radius: 6px; background: transparent; border: 1px solid var(--border); color: var(--text-muted); cursor: pointer;}
+        .btn-small:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* Kalender Grid */
+        .calendar-labels { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 10px; }
+        /* Warna Label Hari Minggu Merah */
+        .calendar-labels div:first-child { color: var(--danger); } 
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .cal-box { background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; height: 110px; padding: 10px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; }
+        .cal-box:hover { border-color: var(--accent); background: var(--surface-hover); transform: translateY(-2px); }
+        
+        /* Highlight Hari Ini */
+        .cal-box.today {
+            border-color: var(--accent);
+            background: rgba(56, 189, 248, 0.08);
+            box-shadow: inset 0 0 0 1px var(--accent);
+        }
+
+        .cal-box.empty-day { background: transparent; border: none; cursor: default; }
+        .cal-box.empty-day:hover { transform: none; background: transparent; box-shadow: none; }
+        .cal-date { font-family: var(--font-mono); font-size: 13px; font-weight: 500; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        
+        .cal-hours { color: var(--text-main); font-size: 11px; background: var(--surface); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border); white-space: nowrap; flex-shrink: 0; }
+        .cal-tasks { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+        .task-badge { font-size: 11px; color: var(--text-main); background: var(--surface); padding: 4px 6px; border-radius: 4px; border-left: 2px solid var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .finance-badge { font-size: 11px; padding: 4px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); }
+        .finance-badge.in { background: rgba(52, 211, 153, 0.1); color: var(--success); border-left: 2px solid var(--success); }
+        .finance-badge.out { background: rgba(248, 113, 113, 0.1); color: var(--danger); border-left: 2px solid var(--danger); }
+
+        /* Modal Pop-up */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px); z-index: 1000; display: none; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); width: 480px; padding: 30px; }
+        .modal-title { font-family: var(--font-mono); font-size: 16px; color: var(--text-main); border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .close-btn { color: var(--text-muted); cursor: pointer; font-size: 18px; }
+        .close-btn:hover { color: var(--text-main); }
+        .modal-section { margin-bottom: 25px; }
+        .modal-section h4 { font-size: 13px; color: var(--text-muted); margin-bottom: 12px; font-weight: 500; }
+
+        .data-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+        .data-item { background: var(--bg-main); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-wrapper">
+    <div class="sidebar hidden" id="sidebarMenu">
+        <div class="sidebar-header">
+            <div class="sys-title">Workspace.</div>
+            <button class="close-sidebar" onclick="toggleSidebar()">✕</button>
+        </div>
+        <button class="tab-btn active" onclick="openTab('worklog'); toggleSidebar()">Work & Shift</button>
+        <button class="tab-btn" onclick="openTab('keuangan'); toggleSidebar()">Data Keuangan</button>
+        <button class="tab-btn" onclick="openTab('wishlist'); toggleSidebar()">Target Lokasi</button>
+    </div>
+
+    <div class="content-area">
+        
+        <div id="worklog" class="tab-content active">
+            <div class="header-container">
+                <div class="header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <h2>Jadwal & Shift - <select id="work-month-select" class="month-select" onchange="changeMonth(this.value)"></select></h2>
+                </div>
+                <div class="mini-shift-tracker" id="shift-tracker"></div>
+            </div>
+            
+            <div class="calendar-labels">
+                <div>MIN</div><div>SEN</div><div>SEL</div><div>RAB</div><div>KAM</div><div>JUM</div><div>SAB</div>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+
+        <div id="keuangan" class="tab-content">
+            <div class="header-container">
+                <div class="header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <h2>Data Keuangan - <select id="finance-month-select" class="month-select" onchange="changeMonth(this.value)"></select></h2>
+                </div>
+            </div>
+            <div class="stat-grid" id="keuangan-summary"></div>
+            
+            <div class="calendar-labels">
+                <div>MIN</div><div>SEN</div><div>SEL</div><div>RAB</div><div>KAM</div><div>JUM</div><div>SAB</div>
+            </div>
+            <div class="calendar-grid" id="finance-calendar-grid"></div>
+        </div>
+
+        <div id="wishlist" class="tab-content">
+            <div class="header-container">
+                <div class="header-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <h2>Daftar Kunjungan</h2>
+                </div>
+            </div>
+            <form class="form-row" id="form-wishlist" onsubmit="addWishlist(event)">
+                <input type="text" id="w-tempat" placeholder="Ketik nama lokasi atau tempat tujuan..." required>
+                <button type="submit" class="btn" style="background: var(--text-main); color: var(--bg-main); flex: none; width: auto;">Simpan Lokasi</button>
+            </form>
+            <ul class="data-list" id="wishlist-list"></ul>
+        </div>
+    </div>
+</div>
+
+<!-- Modal tetap sama seperti sebelumnya -->
+<div class="modal-overlay" id="work-modal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span id="modal-date-label">Tanggal Log</span>
+            <span class="close-btn" onclick="closeModal('work-modal')">✕</span>
+        </div>
+        <div class="modal-section">
+            <h4>Waktu Shift (Format 24 Jam)</h4>
+            <div style="display: flex; gap: 15px;">
+                <input type="text" id="m-masuk" placeholder="Masuk (Cth: 08:00)" maxlength="5" oninput="formatTimeInput(event)" onblur="autoFillTime(event)">
+                <input type="text" id="m-keluar" placeholder="Keluar (Cth: 15:00)" maxlength="5" oninput="formatTimeInput(event)" onblur="autoFillTime(event)">
+            </div>
+        </div>
+        <div class="modal-section">
+            <h4>Daftar Pekerjaan Hari Ini</h4>
+            <ul class="data-list" id="modal-task-list" style="margin-bottom: 12px; max-height: 140px; overflow-y: auto;"></ul>
+            <div style="display: flex; gap: 10px; margin-bottom: 0;">
+                <input type="text" id="m-task" placeholder="Cth: Shift Ponkesdes..." style="flex: 1;">
+                <button class="btn" onclick="addTaskToModal()" style="background: var(--border); white-space: nowrap;">+ Tambah</button>
+            </div>
+        </div>
+        <div style="text-align: right; margin-top: 30px;">
+            <button class="btn" style="background: transparent; margin-right: 10px;" onclick="closeModal('work-modal')">Batal</button>
+            <button class="btn" style="background: var(--text-main); color: var(--bg-main);" onclick="saveModalData()">Simpan Log</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="finance-modal">
+    <div class="modal-box">
+        <div class="modal-title">
+            <span id="f-modal-date-label">Tanggal Transaksi</span>
+            <span class="close-btn" onclick="closeModal('finance-modal')">✕</span>
+        </div>
+        <div class="modal-section">
+            <h4>Daftar Transaksi Hari Ini</h4>
+            <ul class="data-list" id="f-modal-list" style="margin-bottom: 15px; max-height: 150px; overflow-y: auto;"></ul>
+        </div>
+        <div class="modal-section">
+            <h4>Tambah Transaksi Baru</h4>
+            <div class="form-row" style="margin-bottom: 10px;">
+                <input type="text" id="f-m-keterangan" placeholder="Keterangan (Cth: Gaji / Bensin)">
+                <input type="number" id="f-m-nominal" placeholder="Nominal (Rp)">
+            </div>
+            <div class="form-row" style="margin-bottom: 0;">
+                <button class="btn btn-in" style="flex: 1;" onclick="addFinanceToModal('pemasukan')">+ IN</button>
+                <button class="btn btn-out" style="flex: 1;" onclick="addFinanceToModal('pengeluaran')">- OUT</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const storageKey = 'cleanWorkspaceData_v2'; 
+    let appData = JSON.parse(localStorage.getItem(storageKey)) || {
+        keuangan: [], 
+        wishlist: [], 
+        calendar: {} 
+    };
+
+    function saveData() { localStorage.setItem(storageKey, JSON.stringify(appData)); }
+
+    // --- FUNGSI TOGGLE SIDEBAR ---
+    function toggleSidebar() {
+        document.getElementById('sidebarMenu').classList.toggle('hidden');
+    }
+
+    // --- FUNGSI PINDAH TAB ---
+    function openTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    const formatRp = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+    
+    // --- MANAJEMEN WAKTU GLOBAL ---
+    let currentDateObj = new Date(); 
+    let selectedYear = currentDateObj.getFullYear();
+    let selectedMonth = currentDateObj.getMonth(); // 0 = Januari, 11 = Desember
+    
+    // String untuk mencocokkan hari ini
+    const todayStr = `${currentDateObj.getFullYear()}-${String(currentDateObj.getMonth() + 1).padStart(2, '0')}-${String(currentDateObj.getDate()).padStart(2, '0')}`;
+
+    const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    // Daftar Hari Libur Nasional 2026 (Format: YYYY-MM-DD)
+    const liburNasional = [
+        "2026-01-01", "2026-02-18", "2026-02-19", "2026-03-19", 
+        "2026-03-20", "2026-03-21", "2026-04-03", "2026-05-01", 
+        "2026-05-14", "2026-05-24", "2026-05-27", "2026-06-01", 
+        "2026-07-18", "2026-08-17", "2026-09-27", "2026-12-25"
+    ];
+
+    // --- LOGIC GANTI BULAN DROPDOWN ---
+    function initMonthSelectors() {
+        let options = '';
+        monthNames.forEach((m, i) => {
+            let isSelected = i === selectedMonth ? 'selected' : '';
+            options += `<option value="${i}" ${isSelected}>${m} ${selectedYear}</option>`;
+        });
+        document.getElementById('work-month-select').innerHTML = options;
+        document.getElementById('finance-month-select').innerHTML = options;
+    }
+
+    function changeMonth(mIndex) {
+        selectedMonth = parseInt(mIndex);
+        
+        // Sinkronisasi pilihan dropdown di kedua tab
+        document.getElementById('work-month-select').value = selectedMonth;
+        document.getElementById('finance-month-select').value = selectedMonth;
+
+        renderWorkLog();
+        renderKeuangan();
+    }
+
+    function getCalendarGridData() {
+        const firstDayOfWeek = new Date(selectedYear, selectedMonth, 1).getDay(); 
+        const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+        return { year: selectedYear, month: selectedMonth, firstDayOfWeek, daysInMonth };
+    }
+
+    // --- 1. LOGIC WORK & SHIFT ---
+    function renderWorkLog() {
+        const { year, month, firstDayOfWeek, daysInMonth } = getCalendarGridData();
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+        let weekTotals = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+
+        for (let i = 0; i < firstDayOfWeek; i++) { grid.innerHTML += `<div class="cal-box empty-day"></div>`; }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const weekNum = Math.ceil((day + firstDayOfWeek) / 7);
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dayData = appData.calendar[dateStr] || { masuk: '', keluar: '', durasi: 0, tasks: [] };
+
+            if(dayData.durasi > 0) weekTotals[weekNum] += dayData.durasi;
+
+            // Pengecekan status hari (Libur / Hari ini)
+            const dayOfWeek = new Date(year, month, day).getDay(); // 0 = Minggu
+            const isHoliday = dayOfWeek === 0 || liburNasional.includes(dateStr);
+            const isToday = dateStr === todayStr;
+            const todayClass = isToday ? ' today' : '';
+
+            // Penyesuaian Warna Teks Tanggal
+            let dayColor = 'var(--text-muted)';
+            if (isHoliday) dayColor = 'var(--danger)';
+            else if (dayData.durasi > 0) dayColor = 'var(--text-main)';
+
+            let taskHtml = '';
+            dayData.tasks.forEach(t => { taskHtml += `<div class="task-badge">${t}</div>`; });
+            let hourHtml = dayData.durasi > 0 ? `<span class="cal-hours">${dayData.masuk} - ${dayData.keluar}</span>` : ``;
+
+            grid.innerHTML += `
+                <div class="cal-box${todayClass}" onclick="openWorkModal('${dateStr}', ${day})">
+                    <div class="cal-date">
+                        <span style="color: ${dayColor}; font-weight: ${isHoliday ? '700' : '500'}">${day}</span>
+                        ${hourHtml}
+                    </div>
+                    <div class="cal-tasks">${taskHtml}</div>
+                </div>`;
+        }
+
+        const tracker = document.getElementById('shift-tracker');
+        tracker.innerHTML = '';
+        for (let w = 1; w <= 5; w++) { 
+            let total = weekTotals[w] || 0;
+            let color = total >= 40 ? 'var(--success)' : (total > 0 ? 'var(--accent)' : 'var(--text-muted)');
+            tracker.innerHTML += `<div class="week-stat">M${w}: <span style="color: ${color}">${total.toFixed(1)}j</span></div>`;
+        }
+    }
+
+    // --- MODAL WORK LOG (Tidak ada perubahan, dilewati komentar) ---
+    let activeModalDate = null; let tempTasks = [];
+    function formatTimeInput(e) { let val = e.target.value.replace(/\D/g, ''); if (val.length > 2) val = val.substring(0, 2) + ':' + val.substring(2, 4); e.target.value = val; }
+    function autoFillTime(e) { let val = e.target.value; if (val.length > 0) { if (val.length === 1) val = "0" + val + ":00"; else if (val.length === 2) val = val + ":00"; else if (val.length === 4 && val.includes(':')) val = val + "0"; e.target.value = val; } }
+    function openWorkModal(dateStr, day) { activeModalDate = dateStr; const dateObj = new Date(dateStr); document.getElementById('modal-date-label').innerText = dateObj.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); const data = appData.calendar[dateStr] || { masuk: '', keluar: '', tasks: [] }; document.getElementById('m-masuk').value = data.masuk; document.getElementById('m-keluar').value = data.keluar; tempTasks = [...data.tasks]; renderWorkModalTasks(); document.getElementById('work-modal').classList.add('active'); }
+    function closeModal(modalId) { document.getElementById(modalId).classList.remove('active'); }
+    function renderWorkModalTasks() { const list = document.getElementById('modal-task-list'); list.innerHTML = ''; tempTasks.forEach((t, i) => { list.innerHTML += `<li class="data-item" style="padding: 6px 12px; font-size: 13px;"><span>${t}</span><button class="btn-small" onclick="removeTaskFromModal(${i})">Hapus</button></li>`; }); }
+    function addTaskToModal() { const input = document.getElementById('m-task'); if(input.value.trim() !== '') { tempTasks.push(input.value.trim()); input.value = ''; renderWorkModalTasks(); } }
+    function removeTaskFromModal(index) { tempTasks.splice(index, 1); renderWorkModalTasks(); }
+    function saveModalData() { const masuk = document.getElementById('m-masuk').value; const keluar = document.getElementById('m-keluar').value; if((masuk && masuk.length < 5) || (keluar && keluar.length < 5)) { alert('Format jam harus lengkap (Contoh: 08:00)'); return; } let durasi = 0; if(masuk && keluar) { const [hM, mM] = masuk.split(':').map(Number); const [hK, mK] = keluar.split(':').map(Number); durasi = (hK - hM) + (mK - mM) / 60; if(durasi < 0) durasi += 24; } appData.calendar[activeModalDate] = { masuk, keluar, durasi, tasks: tempTasks }; saveData(); closeModal('work-modal'); renderWorkLog(); }
+
+    // --- 2. LOGIC KEUANGAN KALENDER ---
+    function renderKeuangan() {
+        const { year, month, firstDayOfWeek, daysInMonth } = getCalendarGridData();
+        const grid = document.getElementById('finance-calendar-grid');
+        grid.innerHTML = '';
+        let globalIn = 0; let globalOut = 0;
+
+        const groupedFinance = {};
+        appData.keuangan.forEach((item, index) => {
+            if(!groupedFinance[item.dateStr]) groupedFinance[item.dateStr] = [];
+            groupedFinance[item.dateStr].push({ ...item, originalIndex: index });
+            
+            // Hitung global total berdasarkan yang difilter ke Bulan ini, atau biar saja total seluruh data
+            const itemDate = new Date(item.dateStr);
+            if(itemDate.getMonth() === month && itemDate.getFullYear() === year) {
+                if(item.jenis === 'pemasukan') globalIn += item.nominal;
+                else globalOut += item.nominal;
+            }
+        });
+
+        document.getElementById('keuangan-summary').innerHTML = `
+            <div class="stat-box"><div class="stat-label">Pemasukan Bulan Ini</div><div class="stat-value" style="color: var(--success)">${formatRp(globalIn)}</div></div>
+            <div class="stat-box"><div class="stat-label">Pengeluaran Bulan Ini</div><div class="stat-value" style="color: var(--danger)">${formatRp(globalOut)}</div></div>
+            <div class="stat-box"><div class="stat-label">Sisa Saldo Bulan Ini</div><div class="stat-value" style="color: var(--text-main)">${formatRp(globalIn - globalOut)}</div></div>`;
+
+        for (let i = 0; i < firstDayOfWeek; i++) { grid.innerHTML += `<div class="cal-box empty-day"></div>`; }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dayFinances = groupedFinance[dateStr] || [];
+            
+            let badgesHtml = '';
+            let dailyTotal = 0;
+            
+            dayFinances.forEach(f => {
+                const isPemasukan = f.jenis === 'pemasukan';
+                const fClass = isPemasukan ? 'in' : 'out';
+                const sign = isPemasukan ? '+' : '-';
+                badgesHtml += `<div class="finance-badge ${fClass}">${sign} ${formatRp(f.nominal)}</div>`;
+                dailyTotal += isPemasukan ? f.nominal : -f.nominal;
+            });
+
+            // Pengecekan status hari (Libur / Hari ini)
+            const dayOfWeek = new Date(year, month, day).getDay(); // 0 = Minggu
+            const isHoliday = dayOfWeek === 0 || liburNasional.includes(dateStr);
+            const isToday = dateStr === todayStr;
+            const todayClass = isToday ? ' today' : '';
+
+            // Penyesuaian Warna Teks Tanggal
+            let dayColor = 'var(--text-muted)';
+            if (isHoliday) dayColor = 'var(--danger)';
+            else if (dayFinances.length > 0) dayColor = 'var(--text-main)';
+
+            const badgeTotalColor = dailyTotal > 0 ? 'var(--success)' : (dailyTotal < 0 ? 'var(--danger)' : 'var(--text-muted)');
+
+            grid.innerHTML += `
+                <div class="cal-box${todayClass}" onclick="openFinanceModal('${dateStr}', ${day})">
+                    <div class="cal-date">
+                        <span style="color: ${dayColor}; font-weight: ${isHoliday ? '700' : '500'}">${day}</span>
+                        ${dailyTotal !== 0 ? `<span style="font-size:11px; color:${badgeTotalColor}; font-weight:bold;">${formatRp(Math.abs(dailyTotal))}</span>` : ''}
+                    </div>
+                    <div class="cal-tasks">${badgesHtml}</div>
+                </div>`;
+        }
+    }
+
+    // --- MODAL KEUANGAN (Tidak ada perubahan, dilewati komentar) ---
+    let activeFinanceDate = null;
+    function openFinanceModal(dateStr, day) { activeFinanceDate = dateStr; const dateObj = new Date(dateStr); document.getElementById('f-modal-date-label').innerText = dateObj.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); renderFinanceModalList(); document.getElementById('f-m-keterangan').value = ''; document.getElementById('f-m-nominal').value = ''; document.getElementById('finance-modal').classList.add('active'); }
+    function renderFinanceModalList() { const list = document.getElementById('f-modal-list'); list.innerHTML = ''; appData.keuangan.forEach((item, index) => { if(item.dateStr === activeFinanceDate) { const color = item.jenis === 'pemasukan' ? 'var(--success)' : 'var(--danger)'; const sign = item.jenis === 'pemasukan' ? '+' : '-'; list.innerHTML += ` <div class="data-item" style="padding: 8px 12px;"> <span style="font-size: 13px;">${item.keterangan}</span> <div style="display:flex; gap:10px; align-items:center;"> <span style="font-family:var(--font-mono); font-size:12px; color:${color}">${sign}${formatRp(item.nominal)}</span> <button class="btn-small" onclick="deleteFinance(${index})">X</button> </div> </div>`; } }); if(list.innerHTML === '') list.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:12px; padding:10px;">Belum ada transaksi di hari ini.</div>`; }
+    function addFinanceToModal(jenis) { const ket = document.getElementById('f-m-keterangan').value; const nom = document.getElementById('f-m-nominal').value; if(!ket || !nom) return; appData.keuangan.push({ dateStr: activeFinanceDate, jenis: jenis, keterangan: ket, nominal: parseFloat(nom) }); saveData(); document.getElementById('f-m-keterangan').value = ''; document.getElementById('f-m-nominal').value = ''; renderFinanceModalList(); renderKeuangan(); }
+    function deleteFinance(globalIndex) { appData.keuangan.splice(globalIndex, 1); saveData(); renderFinanceModalList(); renderKeuangan(); }
+
+    // --- 3. WISHLIST LOGIC ---
+    function renderWishlist() { const list = document.getElementById('wishlist-list'); list.innerHTML = ''; appData.wishlist.forEach((item, index) => { list.innerHTML += `<li class="data-item"><span>📌 ${item}</span><button class="btn-small" onclick="deleteWishlist(${index})">Hapus</button></li>`; }); }
+    function addWishlist(e) { e.preventDefault(); appData.wishlist.push(document.getElementById('w-tempat').value); saveData(); renderWishlist(); e.target.reset(); }
+    function deleteWishlist(index) { appData.wishlist.splice(index, 1); saveData(); renderWishlist(); }
+
+    // --- INIT ---
+    initMonthSelectors(); // Set opsi dropdown bulan
+    renderWorkLog();
+    renderKeuangan();
+    renderWishlist();
+
+</script>
+</body>
+</html>
